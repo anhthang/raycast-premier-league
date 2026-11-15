@@ -5,7 +5,7 @@
 - Move the "Jump to…" shortcut from `Enter` to `J`. `Enter` already opens Match Commentary on the selected match, so the two were competing.
 - Submit the matchweek form with `Enter` once a number is typed, rather than `Cmd+Enter`.
 
-## [Split Matches and Fixtures] - 2026-08-27
+## [Split Matches and Fixtures] - 2026-08-30
 
 - Add a Fixtures command covering matches in progress and still to come. Matches now holds completed games only, so a match moves from one command to the other at the final whistle.
 - Show the live clock on matches in any half, not only on ones the feed marks with a short code.
@@ -13,7 +13,7 @@
 - Add a "Jump to…" action on both commands for moving straight to a matchweek, on `J`.
 - Rename the matchweek actions to "Next: Matchweek n" and "Previous: Matchweek n". Each command starts with only the action that keeps you on its side of today, and offers the other one once you have moved.
 
-## [Matchweek Navigation] - 2026-08-25
+## [Matchweek Navigation] - 2026-08-26
 
 - Fix Matches loading fixtures from the earliest seasons on record while the current season was still resolving.
 - Land on the upcoming matchweek instead of the one the gameweek config reports, and list the previous matchweek above it until the upcoming one kicks off.
