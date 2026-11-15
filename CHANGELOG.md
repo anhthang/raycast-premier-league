@@ -1,5 +1,9 @@
 # Premier League Changelog
 
+## [English-Only Commentary] - {PR_MERGE_DATE}
+
+- Fix Match Commentary listing every event three times, in English, Spanish and Arabic. The feed now carries all three for recent matches, so commentary is requested in English only.
+
 ## [Move Jump to Matchweek off Enter] - 2026-08-31
 
 - Move the "Jump to…" shortcut from `Enter` to `J`. `Enter` already opens Match Commentary on the selected match, so the two were competing.

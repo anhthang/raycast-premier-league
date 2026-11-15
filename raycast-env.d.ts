@@ -20,6 +20,8 @@ declare namespace Preferences {
   export type Table = ExtensionPreferences & {}
   /** Preferences accessible in the `match` command */
   export type Match = ExtensionPreferences & {}
+  /** Preferences accessible in the `fixture` command */
+  export type Fixture = ExtensionPreferences & {}
   /** Preferences accessible in the `club` command */
   export type Club = ExtensionPreferences & {}
   /** Preferences accessible in the `player` command */
@@ -33,6 +35,8 @@ declare namespace Arguments {
   export type Table = {}
   /** Arguments passed to the `match` command */
   export type Match = {}
+  /** Arguments passed to the `fixture` command */
+  export type Fixture = {}
   /** Arguments passed to the `club` command */
   export type Club = {}
   /** Arguments passed to the `player` command */
