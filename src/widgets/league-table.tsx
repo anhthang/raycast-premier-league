@@ -4,25 +4,23 @@ import {
   Color,
   getPreferenceValues,
   Icon,
-  launchCommand,
-  LaunchType,
   Widget,
 } from "@raycast/api";
 import { useCachedPromise } from "@raycast/utils";
-import { fetchStandings, getActiveSeason } from "../api";
+import { expectedSeasonId, getStandings } from "../api";
 import { Entry } from "../types";
 import { getClubLogo } from "../utils";
+import {
+  OpenCommandAction,
+  RefreshAction,
+  widgetPromiseOptions,
+} from "../utils/widget";
 
 // A card holds at most twelve items.
 const MAX_ROWS = 12;
 
-const getStandings = async (): Promise<Entry[]> => {
-  const season = await getActiveSeason();
-  if (!season) {
-    throw new Error("Couldn't find the current season");
-  }
-
-  const [table] = await fetchStandings(season);
+const getTable = async (): Promise<Entry[]> => {
+  const [table] = await getStandings(expectedSeasonId());
 
   return table?.entries ?? [];
 };
@@ -35,10 +33,7 @@ export default function LeagueTable() {
     error,
     isLoading,
     revalidate,
-  } = useCachedPromise(getStandings, [], {
-    // Widgets can't show the default failure toast while they load: the empty state reports it.
-    onError: () => undefined,
-  });
+  } = useCachedPromise(getTable, [], widgetPromiseOptions);
 
   // Keep the favourite club on the card when it's below the rows that fit.
   let rows = entries.slice(0, MAX_ROWS);
@@ -53,59 +48,39 @@ export default function LeagueTable() {
       isLoading={isLoading}
       actions={
         <ActionPanel>
-          <Action
+          <OpenCommandAction
             title="Open Tables"
             icon={Icon.List}
-            onAction={() =>
-              launchCommand({ name: "table", type: LaunchType.UserInitiated })
-            }
+            command="table"
           />
           <Action.OpenInBrowser
             title="Open on Premier League"
             url="https://www.premierleague.com/en/tables"
           />
-          <Action
-            title="Refresh"
-            icon={Icon.ArrowClockwise}
-            onAction={revalidate}
-          />
+          <RefreshAction onRefresh={revalidate} />
         </ActionPanel>
       }
     >
-      {rows.map(({ team, overall }) => {
-        const isFavourite = team.id === club;
-
-        return (
-          <Widget.List.Item
-            key={team.id}
-            title={`${overall.position}. ${team.shortName}`}
-            icon={{ source: getClubLogo(team.id), fallback: "default.png" }}
-            accessories={[
-              ...(isFavourite
-                ? [{ icon: { source: Icon.Star, tintColor: Color.Yellow } }]
-                : []),
-              {
-                text: {
-                  value: String(overall.points),
-                  color: Color.PrimaryText,
-                },
-                tooltip: `Played ${overall.played} · GD ${overall.goalsFor - overall.goalsAgainst}`,
-              },
-            ]}
-          />
-        );
-      })}
-      {error ? (
-        <Widget.EmptyState
-          title="Couldn't Load the Table"
-          subtitle={error.message}
+      {rows.map(({ team, overall }) => (
+        <Widget.List.Item
+          key={team.id}
+          title={`${overall.position}. ${team.shortName}`}
+          icon={{ source: getClubLogo(team.id), fallback: "default.png" }}
+          accessories={[
+            ...(team.id === club
+              ? [{ icon: { source: Icon.Star, tintColor: Color.Yellow } }]
+              : []),
+            {
+              text: { value: String(overall.points), color: Color.PrimaryText },
+              tooltip: `Played ${overall.played} · GD ${overall.goalsFor - overall.goalsAgainst}`,
+            },
+          ]}
         />
-      ) : (
-        <Widget.EmptyState
-          title="No Table Yet"
-          subtitle="The season hasn't started."
-        />
-      )}
+      ))}
+      <Widget.EmptyState
+        title={error ? "Couldn't Load the Table" : "No Table Yet"}
+        subtitle={error?.message ?? "The season hasn't started."}
+      />
     </Widget.List>
   );
 }

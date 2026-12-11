@@ -1,39 +1,39 @@
-import {
-  Action,
-  ActionPanel,
-  Color,
-  Icon,
-  launchCommand,
-  LaunchType,
-  Widget,
-} from "@raycast/api";
+import { Action, ActionPanel, Color, Icon, Widget } from "@raycast/api";
 import { useCachedPromise } from "@raycast/utils";
 import { format } from "date-fns";
-import { fetchMatches, getActiveSeason, getUpcomingMatchweek } from "../api";
+import {
+  expectedSeasonId,
+  getMatches,
+  getMatchweekOf,
+  getUpcomingMatches,
+} from "../api";
 import { competitions } from "../components/searchbar_competition";
 import { Fixture } from "../types";
 import {
+  formatScore,
   getKickoffDate,
   getMatchStatusIcon,
+  getMatchUrl,
   isFinished,
   isLive,
 } from "../utils";
-import { useMatchRefresh } from "../utils/widget";
+import {
+  OpenCommandAction,
+  RefreshAction,
+  useMatchRefresh,
+  widgetPromiseOptions,
+} from "../utils/widget";
 
 // Narrow cards leave the last items out, so matches in play come first, then those still to come.
 const rank = (match: Fixture) =>
   isLive(match) ? 0 : isFinished(match) ? 2 : 1;
 
 const getMatchweekMatches = async (): Promise<Fixture[]> => {
-  const season = await getActiveSeason();
-  if (!season) {
-    throw new Error("Couldn't find the current season");
-  }
-
-  const matchweek = await getUpcomingMatchweek(season);
+  const season = expectedSeasonId();
+  const matchweek = getMatchweekOf(await getUpcomingMatches(season));
   if (!matchweek) return [];
 
-  const { data } = await fetchMatches({
+  const { data } = await getMatches({
     competition: competitions[0].value,
     season,
     matchweek,
@@ -45,11 +45,9 @@ const getMatchweekMatches = async (): Promise<Fixture[]> => {
 };
 
 const describe = (match: Fixture) => {
-  const { homeTeam, awayTeam } = match;
-
   if (match.period === "PreMatch") {
     return {
-      title: `${homeTeam.abbr} v ${awayTeam.abbr}`,
+      title: `${match.homeTeam.abbr} v ${match.awayTeam.abbr}`,
       status: {
         value: format(
           getKickoffDate(match.kickoff, match.kickoffTimezone),
@@ -59,7 +57,7 @@ const describe = (match: Fixture) => {
     };
   }
 
-  const title = `${homeTeam.abbr} ${homeTeam.score ?? 0}–${awayTeam.score ?? 0} ${awayTeam.abbr}`;
+  const title = formatScore(match);
 
   if (isFinished(match)) {
     return { title, status: { value: "FT" } };
@@ -80,10 +78,7 @@ export default function Matchweek() {
     error,
     isLoading,
     revalidate,
-  } = useCachedPromise(getMatchweekMatches, [], {
-    // Widgets can't show the default failure toast while they load: the empty state reports it.
-    onError: () => undefined,
-  });
+  } = useCachedPromise(getMatchweekMatches, [], widgetPromiseOptions);
 
   useMatchRefresh(matches, revalidate);
 
@@ -93,18 +88,12 @@ export default function Matchweek() {
       isLoading={isLoading}
       actions={
         <ActionPanel>
-          <Action
+          <OpenCommandAction
             title="Open Fixtures"
             icon={Icon.Calendar}
-            onAction={() =>
-              launchCommand({ name: "fixture", type: LaunchType.UserInitiated })
-            }
+            command="fixture"
           />
-          <Action
-            title="Refresh"
-            icon={Icon.ArrowClockwise}
-            onAction={revalidate}
-          />
+          <RefreshAction onRefresh={revalidate} />
         </ActionPanel>
       }
     >
@@ -122,24 +111,19 @@ export default function Matchweek() {
               <ActionPanel>
                 <Action.OpenInBrowser
                   title="Open Match Centre"
-                  url={`https://www.premierleague.com/en/match/${match.matchId}`}
+                  url={getMatchUrl(match.matchId)}
                 />
               </ActionPanel>
             }
           />
         );
       })}
-      {error ? (
-        <Widget.EmptyState
-          title="Couldn't Load the Matchweek"
-          subtitle={error.message}
-        />
-      ) : (
-        <Widget.EmptyState
-          title="No Matches to Come"
-          subtitle="The fixtures for next season aren't out yet."
-        />
-      )}
+      <Widget.EmptyState
+        title={error ? "Couldn't Load the Matchweek" : "No Matches to Come"}
+        subtitle={
+          error?.message ?? "The fixtures for next season aren't out yet."
+        }
+      />
     </Widget.List>
   );
 }

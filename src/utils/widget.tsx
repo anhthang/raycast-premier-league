@@ -1,12 +1,16 @@
+import { Action, Icon, launchCommand, LaunchType } from "@raycast/api";
 import { useEffect } from "react";
 import { Fixture } from "../types";
-import { getKickoffDate, isFinished } from ".";
+import { getKickoffDate, isFinished, LIVE_WINDOW_HOURS } from ".";
 
 // The value of the Favourite Club preference that follows no club.
 export const ANY_CLUB = "all";
 
-// A match that kicked off this long ago may still be in progress.
-export const LIVE_WINDOW_HOURS = 3;
+/**
+ * Options for a widget's `useCachedPromise`. Widgets can't show the hook's default failure toast while they load, so
+ * they report the error in their empty state instead.
+ */
+export const widgetPromiseOptions = { onError: () => undefined };
 
 const HOUR_MS = 60 * 60 * 1000;
 const LIVE_REFRESH_MS = 60 * 1000;
@@ -41,3 +45,26 @@ export const useMatchRefresh = (matches: Fixture[], revalidate: () => void) => {
     return () => clearTimeout(timeout);
   }, [key]);
 };
+
+export const RefreshAction = (props: { onRefresh: () => void }) => (
+  <Action
+    title="Refresh"
+    icon={Icon.ArrowClockwise}
+    onAction={props.onRefresh}
+  />
+);
+
+// Widgets can't push views, so they open one of the extension's commands instead.
+export const OpenCommandAction = (props: {
+  title: string;
+  icon: Icon;
+  command: string;
+}) => (
+  <Action
+    title={props.title}
+    icon={props.icon}
+    onAction={() =>
+      launchCommand({ name: props.command, type: LaunchType.UserInitiated })
+    }
+  />
+);

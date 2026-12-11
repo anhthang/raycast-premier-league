@@ -3,42 +3,37 @@ import {
   ActionPanel,
   getPreferenceValues,
   Icon,
-  launchCommand,
-  LaunchType,
   Widget,
 } from "@raycast/api";
 import { useCachedPromise } from "@raycast/utils";
-import { differenceInHours, format, subHours } from "date-fns";
-import { fetchMatches, getActiveSeason } from "../api";
-import { competitions } from "../components/searchbar_competition";
+import { differenceInHours, format } from "date-fns";
+import { expectedSeasonId, getUpcomingMatches } from "../api";
 import { Fixture } from "../types";
 import {
-  getCompetitionTimestamp,
+  formatScore,
   getKickoffDate,
+  getMatchUrl,
   isFinished,
   isLive,
 } from "../utils";
-import { ANY_CLUB, LIVE_WINDOW_HOURS, useMatchRefresh } from "../utils/widget";
+import {
+  ANY_CLUB,
+  OpenCommandAction,
+  RefreshAction,
+  useMatchRefresh,
+  widgetPromiseOptions,
+} from "../utils/widget";
 
 // Closer than this, the card counts down to kick-off; further away, it shows the date.
 const COUNTDOWN_HOURS = 24;
 
 const getNextMatch = async (club: string): Promise<Fixture | null> => {
-  const season = await getActiveSeason();
-  if (!season) {
-    throw new Error("Couldn't find the current season");
-  }
+  const matches = await getUpcomingMatches(
+    expectedSeasonId(),
+    club === ANY_CLUB ? {} : { team: club },
+  );
 
-  const from = getCompetitionTimestamp(subHours(new Date(), LIVE_WINDOW_HOURS));
-  const { data } = await fetchMatches({
-    competition: competitions[0].value,
-    season,
-    ...(club !== ANY_CLUB && { team: club }),
-    _limit: 20,
-    [`kickoff>${from}`]: "",
-  });
-
-  return data.find(isLive) ?? data.find((m) => !isFinished(m)) ?? null;
+  return matches.find(isLive) ?? matches.find((m) => !isFinished(m)) ?? null;
 };
 
 export default function NextMatch() {
@@ -49,64 +44,63 @@ export default function NextMatch() {
     error,
     isLoading,
     revalidate,
-  } = useCachedPromise(getNextMatch, [club], {
-    // Widgets can't show the default failure toast while they load: the empty state reports it.
-    onError: () => undefined,
-  });
-
-  const kickoff = match
-    ? getKickoffDate(match.kickoff, match.kickoffTimezone)
-    : undefined;
+  } = useCachedPromise(getNextMatch, [club], widgetPromiseOptions);
 
   useMatchRefresh(match ? [match] : [], revalidate);
 
   const actions = (
     <ActionPanel>
-      <Action
+      <OpenCommandAction
         title="Open Fixtures"
         icon={Icon.Calendar}
-        onAction={() =>
-          launchCommand({ name: "fixture", type: LaunchType.UserInitiated })
-        }
+        command="fixture"
       />
       {match && (
         <Action.OpenInBrowser
           title="Open Match Centre"
-          url={`https://www.premierleague.com/en/match/${match.matchId}`}
+          url={getMatchUrl(match.matchId)}
         />
       )}
-      <Action
-        title="Refresh"
-        icon={Icon.ArrowClockwise}
-        onAction={revalidate}
-      />
+      <RefreshAction onRefresh={revalidate} />
     </ActionPanel>
   );
 
-  if (match && kickoff && (isLive(match) || kickoff <= new Date())) {
-    const { homeTeam, awayTeam } = match;
+  if (!match) {
+    return (
+      <Widget.Timer isLoading={isLoading} title="" actions={actions}>
+        <Widget.EmptyState
+          title={error ? "Couldn't Load Fixtures" : "No Upcoming Matches"}
+          subtitle={
+            error?.message ?? "The fixtures for next season aren't out yet."
+          }
+        />
+      </Widget.Timer>
+    );
+  }
+
+  const now = new Date();
+  const kickoff = getKickoffDate(match.kickoff, match.kickoffTimezone);
+  const fixture = `${match.homeTeam.shortName} vs ${match.awayTeam.shortName}`;
+
+  if (isLive(match) || kickoff <= now) {
     const status =
       match.period === "HalfTime" ? "Half-time" : match.clock || "Kick-off";
 
     return (
       <Widget.Status
         isLoading={isLoading}
-        title={`${homeTeam.abbr} ${homeTeam.score ?? 0} – ${awayTeam.score ?? 0} ${awayTeam.abbr}`}
+        title={formatScore(match)}
         subtitle={`${status} · ${match.ground}`}
         actions={actions}
       />
     );
   }
 
-  if (
-    match &&
-    kickoff &&
-    differenceInHours(kickoff, new Date()) >= COUNTDOWN_HOURS
-  ) {
+  if (differenceInHours(kickoff, now) >= COUNTDOWN_HOURS) {
     return (
       <Widget.Status
         isLoading={isLoading}
-        title={`${match.homeTeam.shortName} vs ${match.awayTeam.shortName}`}
+        title={fixture}
         subtitle={`${format(kickoff, "EEE d MMM, HH:mm")} · ${match.ground}`}
         actions={actions}
       />
@@ -116,30 +110,10 @@ export default function NextMatch() {
   return (
     <Widget.Timer
       isLoading={isLoading}
-      title={
-        match
-          ? `${match.homeTeam.shortName} vs ${match.awayTeam.shortName}`
-          : ""
-      }
-      subtitle={
-        match && kickoff
-          ? `${format(kickoff, "HH:mm")} · ${match.ground}`
-          : undefined
-      }
+      title={fixture}
+      subtitle={`${format(kickoff, "HH:mm")} · ${match.ground}`}
       endsAt={kickoff}
       actions={actions}
-    >
-      {error ? (
-        <Widget.EmptyState
-          title="Couldn't Load Fixtures"
-          subtitle={error.message}
-        />
-      ) : (
-        <Widget.EmptyState
-          title="No Upcoming Matches"
-          subtitle="The fixtures for next season aren't out yet."
-        />
-      )}
-    </Widget.Timer>
+    />
   );
 }

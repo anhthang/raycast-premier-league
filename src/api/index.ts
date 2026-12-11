@@ -26,13 +26,15 @@ import {
 } from "../types";
 import { competitions } from "../components/searchbar_competition";
 import { subHours } from "date-fns";
-import { getCompetitionTimestamp, isFinished } from "../utils";
+import {
+  getCompetitionTimestamp,
+  isFinished,
+  LIVE_WINDOW_HOURS,
+} from "../utils";
 
 const epl = competitions[0].value;
 
 const endpoint = "https://sdp-prem-prod.premier-league-prod.pulselive.com/api";
-
-const LIVE_WINDOW_HOURS = 3;
 
 interface Pagination<T> {
   data: T[];
@@ -42,7 +44,8 @@ interface Pagination<T> {
 
 const SEASON_START_MONTH = 6;
 
-const expectedSeasonId = (): string => {
+// The season under way, or the one about to start once its fixtures are out: needs no request.
+export const expectedSeasonId = (): string => {
   const now = new Date();
 
   return String(
@@ -170,29 +173,36 @@ export const getLatestPlayedMatchweek = async (
   }
 };
 
+// Matches from LIVE_WINDOW_HOURS ago on, so the ones still in play come first.
+export const getUpcomingMatches = async (
+  season: string,
+  params: Record<string, string | number> = {},
+): Promise<Fixture[]> => {
+  const from = getCompetitionTimestamp(subHours(new Date(), LIVE_WINDOW_HOURS));
+
+  const { data } = await getMatches({
+    competition: epl,
+    season,
+    _limit: 20,
+    [`kickoff>${from}`]: "",
+    ...params,
+  });
+
+  return data;
+};
+
+// The matchweek of the first of these upcoming matches still to finish.
+export const getMatchweekOf = (matches: Fixture[]): number | undefined =>
+  (matches.find((m) => !isFinished(m)) ?? matches[0])?.matchWeek;
+
 export const getUpcomingMatchweek = async (
   season: string,
   comp: string = "8",
 ): Promise<number | undefined> => {
-  const from = getCompetitionTimestamp(subHours(new Date(), LIVE_WINDOW_HOURS));
-
-  const config: AxiosRequestConfig = {
-    method: "get",
-    url: `${endpoint}/v2/matches`,
-    params: {
-      competition: comp,
-      season,
-      _sort: "kickoff:asc",
-      _limit: 20,
-      [`kickoff>${from}`]: "",
-    },
-  };
-
   try {
-    const { data }: AxiosResponse<EPLPagination<Fixture>> = await axios(config);
-    const match = data.data.find((m) => !isFinished(m)) ?? data.data[0];
-
-    return match?.matchWeek;
+    return getMatchweekOf(
+      await getUpcomingMatches(season, { competition: comp }),
+    );
   } catch {
     return undefined;
   }
@@ -254,8 +264,7 @@ export const getClubMetadata = async (
   }
 };
 
-// Throws instead of showing a toast, so widgets can use it: they can't show toasts while they load.
-export const fetchTeamForm = async (season: string): Promise<TeamForm[]> => {
+export const getTeamForm = async (season: string): Promise<TeamForm[]> => {
   const config: AxiosRequestConfig = {
     method: "get",
     url: `${endpoint}/v1/competitions/${epl}/seasons/${season}/teamform`,
@@ -264,16 +273,6 @@ export const fetchTeamForm = async (season: string): Promise<TeamForm[]> => {
   const { data }: AxiosResponse<TeamForm[]> = await axios(config);
 
   return data;
-};
-
-export const getTeamForm = async (season: string): Promise<TeamForm[]> => {
-  try {
-    return await fetchTeamForm(season);
-  } catch (e) {
-    showFailureToast(e);
-
-    return [];
-  }
 };
 
 export const getTeamSquad = async (
@@ -296,8 +295,8 @@ export const getTeamSquad = async (
   }
 };
 
-// Throws instead of showing a toast, so widgets can use it: they can't show toasts while they load.
-export const fetchStandings = async (season: string): Promise<Table[]> => {
+// The standings alone, without each club's form and next match.
+export const getStandings = async (season: string): Promise<Table[]> => {
   const config: AxiosRequestConfig = {
     method: "get",
     url: `${endpoint}/v5/competitions/${epl}/seasons/${season}/standings`,
@@ -309,32 +308,25 @@ export const fetchStandings = async (season: string): Promise<Table[]> => {
 };
 
 export const getTables = async (season: string): Promise<Table[]> => {
-  try {
-    const tables = await fetchStandings(season);
+  const [tables, teamform] = await Promise.all([
+    getStandings(season),
+    // The table still shows without the form.
+    getTeamForm(season).catch((): TeamForm[] => []),
+  ]);
 
-    const teamform = await getTeamForm(season);
+  tables.forEach((table) => {
+    table.entries.forEach((entry) => {
+      const form = teamform.find((tf) => tf.id === entry.team.id);
+      if (form) {
+        Object.assign(entry, form);
+      }
+    });
+  });
 
-    if (teamform) {
-      tables.forEach((table) => {
-        table.entries.forEach((entry) => {
-          const form = teamform.find((tf) => tf.id === entry.team.id);
-          if (form) {
-            Object.assign(entry, form);
-          }
-        });
-      });
-    }
-
-    return tables;
-  } catch (e) {
-    showFailureToast(e);
-
-    return [];
-  }
+  return tables;
 };
 
-// Throws instead of showing a toast, so widgets can use it: they can't show toasts while they load.
-export const fetchMatches = async (
+export const getMatches = async (
   props: Record<string, string | number>,
 ): Promise<Pagination<Fixture>> => {
   const config: AxiosRequestConfig = {
@@ -347,21 +339,12 @@ export const fetchMatches = async (
   };
 
   const { data }: AxiosResponse<EPLPagination<Fixture>> = await axios(config);
-  const hasMore = data.pagination._next ? true : false;
 
-  return { data: data.data, hasMore, cursor: data.pagination._next };
-};
-
-export const getMatches = async (
-  props: Record<string, string | number>,
-): Promise<Pagination<Fixture>> => {
-  try {
-    return await fetchMatches(props);
-  } catch (e) {
-    showFailureToast(e);
-
-    return { data: [], hasMore: false, cursor: null };
-  }
+  return {
+    data: data.data,
+    hasMore: Boolean(data.pagination._next),
+    cursor: data.pagination._next,
+  };
 };
 
 export const getMatch = async (
