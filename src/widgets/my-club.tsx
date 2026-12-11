@@ -7,9 +7,15 @@ import {
   Widget,
 } from "@raycast/api";
 import { useCachedPromise } from "@raycast/utils";
+import { format } from "date-fns";
 import { expectedSeasonId, getTables } from "../api";
 import { Entry } from "../types";
-import { formatScore, getClubUrl, getMatchResult } from "../utils";
+import {
+  formatScore,
+  getClubUrl,
+  getKickoffDate,
+  getMatchResult,
+} from "../utils";
 import {
   ANY_CLUB,
   OpenCommandAction,
@@ -26,7 +32,7 @@ const ordinal = (n: number) => {
   return `${n}${suffix}`;
 };
 
-// The club's table entry, with its form.
+// The club's table entry, with its form and next match.
 const getClubEntry = async (club: string): Promise<Entry | null> => {
   const [table] = await getTables(expectedSeasonId());
 
@@ -34,9 +40,10 @@ const getClubEntry = async (club: string): Promise<Entry | null> => {
 };
 
 const ClubStats = ({ entry }: { entry: Entry }) => {
-  const { team, overall } = entry;
+  const { team, overall, next } = entry;
   const form = [...(entry.form ?? [])].reverse();
   const possible = overall.played * 3;
+  const isHome = next?.homeTeam.id === team.id;
 
   return (
     <>
@@ -52,6 +59,13 @@ const ClubStats = ({ entry }: { entry: Entry }) => {
         fraction={possible ? overall.points / possible : undefined}
         tooltip={`${overall.points} of ${possible} possible, from ${overall.played} played`}
       />
+      {next && (
+        <Widget.Stats.Item
+          title={`Next · ${isHome ? "H" : "A"} · ${format(getKickoffDate(next.kickoff, next.kickoffTimezone), "EEE d MMM, HH:mm")}`}
+          value={(isHome ? next.awayTeam : next.homeTeam).shortName}
+          tooltip={next.ground}
+        />
+      )}
       {form.length > 0 && (
         <Widget.Stats.Item
           title="Form"

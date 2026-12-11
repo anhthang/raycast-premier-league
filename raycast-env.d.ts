@@ -10,7 +10,7 @@
 type ExtensionPreferences = {
   /** Search Bar Filter - Select your preferred filtering method in the search bar for Matches. */
   "filter": "competition" | "club",
-  /** Favourite Club - The club the Next Match, League Table and My Club widgets follow. */
+  /** Favourite Club - The club the League Table and My Club widgets follow. */
   "club": "all" | "3" | "7" | "91" | "94" | "36" | "8" | "9" | "31" | "11" | "54" | "88" | "40" | "2" | "14" | "43" | "1" | "4" | "17" | "56" | "6"
 }
 
@@ -34,7 +34,10 @@ declare namespace Preferences {
 
 declare namespace Preferences {
   namespace Widgets {
-    export type NextMatch = ExtensionPreferences & {}
+    export type NextMatch = ExtensionPreferences & {
+  /** Club - The club whose next match the widget shows, or All Clubs for the next match of the league. */
+  "club": "all" | "3" | "7" | "91" | "94" | "36" | "8" | "9" | "31" | "11" | "54" | "88" | "40" | "2" | "14" | "43" | "1" | "4" | "17" | "56" | "6"
+}
     export type LeagueTable = ExtensionPreferences & {}
     export type Matchweek = ExtensionPreferences & {}
     export type MyClub = ExtensionPreferences & {}
