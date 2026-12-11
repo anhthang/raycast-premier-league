@@ -99,9 +99,10 @@ export default function MyClub() {
     items = [
       <Widget.Stats.Item
         key="position"
-        title="Position"
+        // Stats cards have no title of their own, so the club's name labels its position.
+        title={team.shortName}
         value={ordinal(overall.position)}
-        tooltip={team.name}
+        tooltip={`${team.name}: ${ordinal(overall.position)} in the Premier League`}
       />,
       <Widget.Stats.Item
         key="points"
