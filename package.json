@@ -58,6 +58,20 @@
       "mode": "view"
     }
   ],
+  "widgets": [
+    {
+      "name": "next-match",
+      "title": "Next Match",
+      "description": "Count down to the next Premier League match of your favourite club, and follow its score live.",
+      "interval": "15m"
+    },
+    {
+      "name": "league-table",
+      "title": "League Table",
+      "description": "Keep the current Premier League table in sight, with your favourite club highlighted.",
+      "interval": "1h"
+    }
+  ],
   "preferences": [
     {
       "name": "filter",
@@ -74,6 +88,100 @@
         {
           "title": "Filter by Club",
           "value": "club"
+        }
+      ]
+    },
+    {
+      "name": "club",
+      "title": "Favourite Club",
+      "description": "The club the Next Match and League Table widgets follow.",
+      "required": false,
+      "type": "dropdown",
+      "default": "all",
+      "data": [
+        {
+          "title": "All Clubs",
+          "value": "all"
+        },
+        {
+          "title": "Arsenal",
+          "value": "3"
+        },
+        {
+          "title": "Aston Villa",
+          "value": "7"
+        },
+        {
+          "title": "Bournemouth",
+          "value": "91"
+        },
+        {
+          "title": "Brentford",
+          "value": "94"
+        },
+        {
+          "title": "Brighton and Hove Albion",
+          "value": "36"
+        },
+        {
+          "title": "Chelsea",
+          "value": "8"
+        },
+        {
+          "title": "Coventry City",
+          "value": "9"
+        },
+        {
+          "title": "Crystal Palace",
+          "value": "31"
+        },
+        {
+          "title": "Everton",
+          "value": "11"
+        },
+        {
+          "title": "Fulham",
+          "value": "54"
+        },
+        {
+          "title": "Hull City",
+          "value": "88"
+        },
+        {
+          "title": "Ipswich Town",
+          "value": "40"
+        },
+        {
+          "title": "Leeds United",
+          "value": "2"
+        },
+        {
+          "title": "Liverpool",
+          "value": "14"
+        },
+        {
+          "title": "Manchester City",
+          "value": "43"
+        },
+        {
+          "title": "Manchester United",
+          "value": "1"
+        },
+        {
+          "title": "Newcastle United",
+          "value": "4"
+        },
+        {
+          "title": "Nottingham Forest",
+          "value": "17"
+        },
+        {
+          "title": "Sunderland",
+          "value": "56"
+        },
+        {
+          "title": "Tottenham Hotspur",
+          "value": "6"
         }
       ]
     }

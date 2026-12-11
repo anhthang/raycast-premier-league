@@ -291,19 +291,26 @@ export const getTeamSquad = async (
   }
 };
 
-export const getTables = async (season: string): Promise<Table[]> => {
+// Throws instead of showing a toast, so widgets can use it: they can't show toasts while they load.
+export const fetchStandings = async (season: string): Promise<Table[]> => {
   const config: AxiosRequestConfig = {
     method: "get",
     url: `${endpoint}/v5/competitions/${epl}/seasons/${season}/standings`,
   };
 
+  const { data }: AxiosResponse<EPLStandings> = await axios(config);
+
+  return data.tables;
+};
+
+export const getTables = async (season: string): Promise<Table[]> => {
   try {
-    const { data }: AxiosResponse<EPLStandings> = await axios(config);
+    const tables = await fetchStandings(season);
 
     const teamform = await getTeamForm(season);
 
     if (teamform) {
-      data.tables.forEach((table) => {
+      tables.forEach((table) => {
         table.entries.forEach((entry) => {
           const form = teamform.find((tf) => tf.id === entry.team.id);
           if (form) {
@@ -313,7 +320,7 @@ export const getTables = async (season: string): Promise<Table[]> => {
       });
     }
 
-    return data.tables;
+    return tables;
   } catch (e) {
     showFailureToast(e);
 
@@ -321,7 +328,8 @@ export const getTables = async (season: string): Promise<Table[]> => {
   }
 };
 
-export const getMatches = async (
+// Throws instead of showing a toast, so widgets can use it: they can't show toasts while they load.
+export const fetchMatches = async (
   props: Record<string, string | number>,
 ): Promise<Pagination<Fixture>> => {
   const config: AxiosRequestConfig = {
@@ -333,11 +341,17 @@ export const getMatches = async (
     },
   };
 
-  try {
-    const { data }: AxiosResponse<EPLPagination<Fixture>> = await axios(config);
-    const hasMore = data.pagination._next ? true : false;
+  const { data }: AxiosResponse<EPLPagination<Fixture>> = await axios(config);
+  const hasMore = data.pagination._next ? true : false;
 
-    return { data: data.data, hasMore, cursor: data.pagination._next };
+  return { data: data.data, hasMore, cursor: data.pagination._next };
+};
+
+export const getMatches = async (
+  props: Record<string, string | number>,
+): Promise<Pagination<Fixture>> => {
+  try {
+    return await fetchMatches(props);
   } catch (e) {
     showFailureToast(e);
 

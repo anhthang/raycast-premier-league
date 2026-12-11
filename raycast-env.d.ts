@@ -9,7 +9,9 @@
 
 type ExtensionPreferences = {
   /** Search Bar Filter - Select your preferred filtering method in the search bar for Matches. */
-  "filter": "competition" | "club"
+  "filter": "competition" | "club",
+  /** Favourite Club - The club the Next Match and League Table widgets follow. */
+  "club": "all" | "3" | "7" | "91" | "94" | "36" | "8" | "9" | "31" | "11" | "54" | "88" | "40" | "2" | "14" | "43" | "1" | "4" | "17" | "56" | "6"
 }
 
 /** Preferences accessible in all the extension's commands */
@@ -28,6 +30,13 @@ declare namespace Preferences {
   export type Player = ExtensionPreferences & {}
   /** Preferences accessible in the `award` command */
   export type Award = ExtensionPreferences & {}
+}
+
+declare namespace Preferences {
+  namespace Widgets {
+    export type NextMatch = ExtensionPreferences & {}
+    export type LeagueTable = ExtensionPreferences & {}
+  }
 }
 
 declare namespace Arguments {
