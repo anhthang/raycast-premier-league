@@ -24,6 +24,23 @@ export const awardMap: Record<string, string> = {
 
 export const TOTAL_MATCHWEEKS = 38;
 
+export type MatchResult = "W" | "D" | "L";
+
+export const resultColor: Record<MatchResult, Color> = {
+  W: Color.Green,
+  D: Color.SecondaryText,
+  L: Color.Red,
+};
+
+export const getMatchResult = (match: Fixture, teamId: string): MatchResult => {
+  const { homeTeam, awayTeam } = match;
+  if (homeTeam.score === awayTeam.score) return "D";
+
+  const homeWon = homeTeam.score > awayTeam.score;
+
+  return homeWon === (homeTeam.id === teamId) ? "W" : "L";
+};
+
 export const livePeriods = ["FirstHalf", "SecondHalf", "HalfTime"];
 
 export const isFinished = (match: Fixture): boolean =>

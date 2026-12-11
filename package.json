@@ -70,6 +70,18 @@
       "title": "League Table",
       "description": "Keep the current Premier League table in sight, with your favourite club highlighted.",
       "interval": "1h"
+    },
+    {
+      "name": "matchweek",
+      "title": "Matchweek",
+      "description": "Follow every match of the current Premier League matchweek, with live scores and kick-off times.",
+      "interval": "15m"
+    },
+    {
+      "name": "my-club",
+      "title": "My Club",
+      "description": "See your favourite club's position, points, next match and recent form at a glance.",
+      "interval": "1h"
     }
   ],
   "preferences": [
@@ -94,7 +106,7 @@
     {
       "name": "club",
       "title": "Favourite Club",
-      "description": "The club the Next Match and League Table widgets follow.",
+      "description": "The club the Next Match, League Table and My Club widgets follow.",
       "required": false,
       "type": "dropdown",
       "default": "all",
@@ -198,6 +210,7 @@
     "@raycast/eslint-config": "^2.2.0",
     "@types/json2md": "^1.5.4",
     "@types/lodash.groupby": "^4.6.9",
+    "@types/node": "^22.20.8",
     "@types/react": "^19.3.3",
     "eslint": "^10.16.0",
     "prettier": "^3.10.2"

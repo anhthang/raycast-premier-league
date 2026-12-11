@@ -254,16 +254,21 @@ export const getClubMetadata = async (
   }
 };
 
-export const getTeamForm = async (season: string): Promise<TeamForm[]> => {
+// Throws instead of showing a toast, so widgets can use it: they can't show toasts while they load.
+export const fetchTeamForm = async (season: string): Promise<TeamForm[]> => {
   const config: AxiosRequestConfig = {
     method: "get",
     url: `${endpoint}/v1/competitions/${epl}/seasons/${season}/teamform`,
   };
 
-  try {
-    const { data }: AxiosResponse<TeamForm[]> = await axios(config);
+  const { data }: AxiosResponse<TeamForm[]> = await axios(config);
 
-    return data;
+  return data;
+};
+
+export const getTeamForm = async (season: string): Promise<TeamForm[]> => {
+  try {
+    return await fetchTeamForm(season);
   } catch (e) {
     showFailureToast(e);
 

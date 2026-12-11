@@ -9,7 +9,6 @@ import {
 } from "@raycast/api";
 import { useCachedPromise } from "@raycast/utils";
 import { differenceInHours, format, subHours } from "date-fns";
-import { useEffect } from "react";
 import { fetchMatches, getActiveSeason } from "../api";
 import { competitions } from "../components/searchbar_competition";
 import { Fixture } from "../types";
@@ -19,13 +18,10 @@ import {
   isFinished,
   isLive,
 } from "../utils";
+import { ANY_CLUB, LIVE_WINDOW_HOURS, useMatchRefresh } from "../utils/widget";
 
-const ANY_CLUB = "all";
-// A match kicked off this long ago may still be in progress.
-const LIVE_WINDOW_HOURS = 3;
 // Closer than this, the card counts down to kick-off; further away, it shows the date.
 const COUNTDOWN_HOURS = 24;
-const LIVE_REFRESH_MS = 60 * 1000;
 
 const getNextMatch = async (club: string): Promise<Fixture | null> => {
   const season = await getActiveSeason();
@@ -62,21 +58,7 @@ export default function NextMatch() {
     ? getKickoffDate(match.kickoff, match.kickoffTimezone)
     : undefined;
 
-  // While the card is visible, reload at kick-off, then every minute until the match ends.
-  useEffect(() => {
-    if (!match || !kickoff) return;
-
-    const untilKickoff = kickoff.getTime() - Date.now();
-    if (untilKickoff > 0) {
-      if (untilKickoff > COUNTDOWN_HOURS * 60 * 60 * 1000) return;
-
-      const timeout = setTimeout(revalidate, untilKickoff);
-      return () => clearTimeout(timeout);
-    }
-
-    const interval = setInterval(revalidate, LIVE_REFRESH_MS);
-    return () => clearInterval(interval);
-  }, [match?.matchId, match?.period, kickoff?.getTime()]);
+  useMatchRefresh(match ? [match] : [], revalidate);
 
   const actions = (
     <ActionPanel>
