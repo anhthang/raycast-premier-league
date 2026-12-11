@@ -80,7 +80,7 @@
     {
       "name": "my-club",
       "title": "My Club",
-      "description": "See your favourite club's position, points, next match and recent form at a glance.",
+      "description": "See your favourite club's position, points and recent form at a glance.",
       "interval": "1h"
     }
   ],
